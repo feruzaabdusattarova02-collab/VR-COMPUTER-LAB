@@ -1,0 +1,707 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VR Computer Lab 4.0</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/simulation.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #07111f;
+      color: #eaf4ff;
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      padding: 22px;
+      background: linear-gradient(110deg, #0b1d35, #123d62, #075b83);
+      border-bottom: 1px solid #245477;
+    }
+
+    header h1 { margin: 0; font-size: 25px; }
+    header p {
+      margin: 8px 0 0;
+      color: #8edaff;
+      font-size: 12px;
+      letter-spacing: 2px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 15px;
+      padding: 15px;
+    }
+
+    .panel, .scene-panel {
+      background: #101f33;
+      border: 1px solid #24415f;
+      border-radius: 14px;
+    }
+
+    .panel {
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      color: #75d4ff;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .stat {
+      padding: 13px;
+      background: #172c45;
+      border-radius: 10px;
+      border: 1px solid #284968;
+    }
+
+    .stat small {
+      display: block;
+      color: #9bb4cc;
+      font-size: 11px;
+      margin-bottom: 7px;
+    }
+
+    .stat strong { font-size: 23px; }
+
+    .progress-track {
+      height: 10px;
+      background: #263d55;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 12px 0 7px;
+    }
+
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00c6ff, #38e7a5);
+      transition: width .3s;
+    }
+
+    #progressText {
+      color: #a9c7df;
+      font-size: 12px;
+    }
+
+    .step {
+      padding: 11px;
+      margin: 7px 0;
+      background: #172b42;
+      border: 1px solid #29445e;
+      border-radius: 9px;
+      color: #c6d7e8;
+      font-size: 12px;
+    }
+
+    .step.done {
+      color: #6ff0ac;
+      background: #10392e;
+      border-color: #237451;
+    }
+
+    .step.active {
+      border-color: #35baff;
+      color: white;
+      background: #153b5b;
+    }
+
+    .mode-note, #hint {
+      margin-top: 12px;
+      padding: 11px;
+      border-radius: 8px;
+      background: #142d46;
+      font-size: 12px;
+      color: #b5d4ed;
+      line-height: 1.6;
+    }
+
+    #modeText {
+      color: #5bc8ff;
+      font-weight: bold;
+    }
+
+    button {
+      padding: 11px;
+      border: 1px solid #32658c;
+      border-radius: 8px;
+      background: #17466c;
+      color: white;
+      cursor: pointer;
+      font-size: 12px;
+      transition: .2s;
+    }
+
+    button:hover {
+      background: #2475a9;
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .buttons, .mode-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-buttons { grid-template-columns: 1fr; }
+    .mode-buttons button { text-align: left; }
+
+    .mode-buttons button.active {
+      background: #087da9;
+      border-color: #52d9ff;
+    }
+
+    .student-input {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #315574;
+      border-radius: 8px;
+      background: #0b1b2d;
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    .primary-button {
+      width: 100%;
+      background: linear-gradient(100deg, #087da9, #1557a3);
+      font-weight: bold;
+    }
+
+    .scene-panel {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .scene-heading {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      border-bottom: 1px solid #24415f;
+    }
+
+    .scene-heading strong {
+      color: #8edaff;
+      font-size: 14px;
+    }
+
+    .scene-heading span {
+      font-size: 11px;
+      color: #9bb4cc;
+    }
+
+    a-scene {
+      width: 100%;
+      height: 680px;
+    }
+
+    .scene-help {
+      padding: 13px 16px;
+      color: #a8c2dc;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    #toast {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 90%;
+      padding: 13px 20px;
+      border: 1px solid #3e8bb8;
+      border-radius: 10px;
+      background: #102d48;
+      color: white;
+      font-size: 13px;
+      box-shadow: 0 8px 25px #0008;
+    }
+
+    #toast.show { display: block; }
+
+    #historyBox, #resultBox {
+      display: none;
+      margin-top: 12px;
+      padding: 13px;
+      background: #10392e;
+      border: 1px solid #237451;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    #resultBox h3 { color: #6ff0ac; }
+
+    #quizPanel, #leaderboardBox {
+      margin: 15px;
+      padding: 20px;
+      border-radius: 14px;
+      background: #102b46;
+      border: 1px solid #2876a8;
+      color: white;
+    }
+
+    #quizPanel button {
+      margin: 5px 0;
+    }
+
+    #leaderboardBox table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    #leaderboardBox th, #leaderboardBox td {
+      padding: 10px;
+      border-bottom: 1px solid #315574;
+      text-align: left;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: #7895b0;
+      font-size: 11px;
+    }
+
+    @media (max-width: 950px) {
+      .layout { grid-template-columns: 1fr; }
+      a-scene { height: 580px; }
+    }
+
+    @media (max-width: 520px) {
+      header h1 { font-size: 19px; }
+      .layout { padding: 8px; gap: 8px; }
+      .panel { padding: 12px; }
+      a-scene { height: 450px; }
+
+      .scene-heading {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>🖥️ VR COMPUTER LAB 4.0</h1>
+  <p>ADVANCED VIRTUAL REALITY TRAINING SYSTEM</p>
+</header>
+
+<main class="layout">
+
+  <aside>
+
+    <section class="panel">
+      <h2>📊 O‘quv statistikasi</h2>
+
+      <div class="stats">
+        <div class="stat">
+          <small>Umumiy ball</small>
+          <strong id="score">0</strong>
+        </div>
+
+        <div class="stat">
+          <small>Vaqt</small>
+          <strong id="timer">00:00</strong>
+        </div>
+
+        <div class="stat">
+          <small>Xatolar</small>
+          <strong id="errors">0</strong>
+        </div>
+
+        <div class="stat">
+          <small>Medallar</small>
+          <strong id="medals">0/5</strong>
+        </div>
+      </div>
+
+      <h2 style="margin-top:18px">Mashg‘ulot jarayoni</h2>
+
+      <div class="progress-track">
+        <div id="progressBar"></div>
+      </div>
+
+      <div id="progressText">0/4</div>
+    </section>
+
+    <section class="panel">
+      <h2>🎯 O‘quv topshiriqlari</h2>
+
+      <div id="steps">
+        <div class="step active">01. 🦺 Himoya vositalarini tekshirish</div>
+        <div class="step">02. 🖥️ Kompyuterni ishga tushirish</div>
+        <div class="step">03. ⌨️ Qurilmalarni tekshirish</div>
+        <div class="step">04. ⏻ Kompyuterni xavfsiz o‘chirish</div>
+      </div>
+
+      <div class="mode-note">
+        Joriy rejim: <span id="modeText">O‘quv rejimi</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>🎮 Simulyator rejimlari</h2>
+
+      <div class="mode-buttons">
+        <button data-mode="training" onclick="setMode('training')">
+          🎓 O‘quv rejimi
+        </button>
+
+        <button data-mode="explore" onclick="setMode('explore')">
+          🔍 Erkin o‘rganish
+        </button>
+
+        <button data-mode="fault" onclick="setMode('fault')">
+          🛠️ Nosozliklarni aniqlash
+        </button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>⚙️ Boshqaruv</h2>
+
+      <div class="buttons">
+        <button id="voiceButton" onclick="ovozniAlmashtirish()">
+          🔊 Ovoz ON
+        </button>
+
+        <button onclick="yordam()">❔ Yo‘riqnoma</button>
+        <button onclick="showHistory()">📊 Natijalar tarixi</button>
+        <button onclick="qaytaBoshlash()">↻ Qayta boshlash</button>
+      </div>
+
+      <div id="historyBox">
+        <strong>📊 BAJARILGAN MASHG‘ULOTLAR</strong>
+        <div id="historyText"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>🧠 Bilimni tekshirish</h2>
+      <p style="font-size:12px;color:#a9c7df;line-height:1.6">
+        Kompyuter qurilmalari va xavfsiz ishlash bo‘yicha 5 ta savoldan iborat test.
+      </p>
+      <button class="primary-button" onclick="startQuiz()">
+        Testni boshlash
+      </button>
+    </section>
+
+    <section class="panel">
+      <h2>🏆 Reyting jadvali</h2>
+      <p style="font-size:12px;color:#a9c7df">
+        Eng yaxshi natijalar ro‘yxatini ko‘rish.
+      </p>
+      <button class="primary-button" onclick="showLeaderboard()">
+        Reytingni ko‘rish
+      </button>
+    </section>
+
+    <section class="panel">
+      <h2>💡 Yo‘riqnoma</h2>
+
+      <div id="hint">
+        VR laboratoriyaga xush kelibsiz!
+        Topshiriqlarni ketma-ket bajaring.
+        Kerakli jihozlarni sichqoncha bilan bosing.
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>🏆 Sertifikat olish</h2>
+
+      <input
+        id="studentName"
+        class="student-input"
+        type="text"
+        placeholder="Talaba ismini kiriting"
+      >
+
+      <button class="primary-button" onclick="sertifikat()">
+        🎓 Sertifikatni yaratish
+      </button>
+
+      <div id="resultBox">
+        <h3>🏆 Mashg‘ulot yakunlandi!</h3>
+        <div id="resultText"></div>
+      </div>
+    </section>
+
+  </aside>
+
+  <section class="scene-panel">
+
+    <div class="scene-heading">
+      <strong>🌐 3D VIRTUAL COMPUTER LABORATORY</strong>
+      <span>360° interaktiv virtual muhit</span>
+    </div>
+
+   
+<a-scene
+  embedded
+  shadow="type: pcfsoft"
+  background="color: #050b20"
+  renderer="antialias: true; colorManagement: true"
+>
+  <a-assets>
+    <a-mixin id="neonBlue" material="color:#00cfff; emissive:#0077ff; emissiveIntensity:0.8; metalness:0.5; roughness:0.25"></a-mixin>
+    <a-mixin id="darkMetal" material="color:#101d35; metalness:0.75; roughness:0.3"></a-mixin>
+  </a-assets>
+
+  <!-- YORUG'LIK -->
+  <a-entity light="type: ambient; intensity:0.65; color:#b8d9ff"></a-entity>
+  <a-entity light="type: directional; intensity:1.1; castShadow:true" position="-4 8 5"></a-entity>
+  <a-entity light="type: point; intensity:1.5; distance:12; color:#008cff" position="-4 3 -3"></a-entity>
+  <a-entity light="type: point; intensity:1.5; distance:12; color:#a000ff" position="4 3 -3"></a-entity>
+  <a-entity light="type: point; intensity:1.1; distance:8; color:#00eaff" position="0 4 2"></a-entity>
+
+  <!-- POL -->
+  <a-box position="0 -0.12 0" width="14" height="0.2" depth="14"
+    material="color:#101d32; metalness:0.4; roughness:0.35"></a-box>
+
+  <!-- POL NEON CHIZIQLARI -->
+  <a-box position="0 0.005 0" width="13.5" height="0.015" depth="0.035" color="#007dff"></a-box>
+  <a-box position="0 0.005 -3" width="13.5" height="0.015" depth="0.025" color="#00cfff"></a-box>
+  <a-box position="0 0.005 3" width="13.5" height="0.015" depth="0.025" color="#00cfff"></a-box>
+  <a-box position="-3 0.005 0" width="0.025" height="0.015" depth="13.5" color="#007dff"></a-box>
+  <a-box position="3 0.005 0" width="0.025" height="0.015" depth="13.5" color="#007dff"></a-box>
+
+  <!-- DEVORLAR -->
+  <a-box position="0 3 -7" width="14" height="6" depth="0.2"
+    material="color:#101c36; metalness:0.35"></a-box>
+  <a-box position="-7 3 0" width="0.2" height="6" depth="14" color="#14243d"></a-box>
+  <a-box position="7 3 0" width="0.2" height="6" depth="14" color="#14243d"></a-box>
+
+  <!-- DEVOR NEON RAMKASI -->
+  <a-box position="0 5.85 -6.82" width="13.5" height="0.045" depth="0.05" color="#00bfff"></a-box>
+  <a-box position="0 0.3 -6.82" width="13.5" height="0.045" depth="0.05" color="#00bfff"></a-box>
+  <a-box position="-6.8 3 -6.82" width="0.045" height="5.5" depth="0.05" color="#00bfff"></a-box>
+  <a-box position="6.8 3 -6.82" width="0.045" height="5.5" depth="0.05" color="#00bfff"></a-box>
+
+  <!-- KATTA LABORATORIYA NOMI -->
+  <a-box position="0 4.9 -6.78" width="5.5" height="1.15" depth="0.12"
+    material="color:#08162d; metalness:0.5"></a-box>
+  <a-text value="VR COMPUTER LAB" position="0 5.12 -6.68"
+    align="center" color="#00eaff" width="9"></a-text>
+  <a-text value="FUTURISTIC TRAINING CENTER" position="0 4.7 -6.67"
+    align="center" color="#ffffff" width="5"></a-text>
+
+  <!-- CHAP VA O'NG DEVOR EKRANLARI -->
+  <a-box position="-4.7 3.7 -6.78" width="2.6" height="1.65" depth="0.1"
+    color="#07172b"></a-box>
+  <a-text value="SYSTEM STATUS" position="-4.7 4.2 -6.68"
+    align="center" color="#00eaff" width="4"></a-text>
+  <a-text value="CPU: ONLINE\nRAM: READY\nNETWORK: ACTIVE" position="-4.7 3.65 -6.67"
+    align="center" color="#55ff9b" width="3.5"></a-text>
+
+  <a-box position="4.7 3.7 -6.78" width="2.6" height="1.65" depth="0.1"
+    color="#07172b"></a-box>
+  <a-text value="SAFETY RULES" position="4.7 4.2 -6.68"
+    align="center" color="#ffcf40" width="4"></a-text>
+  <a-text value="1. Wear protection\n2. Check devices\n3. Work carefully" position="4.7 3.65 -6.67"
+    align="center" color="#ffffff" width="3.3"></a-text>
+
+  <!-- YON DERAZALAR -->
+  <a-box position="-6.87 3.5 -2" width="0.04" height="2.1" depth="3"
+    material="color:#00aaff; opacity:0.45; transparent:true"></a-box>
+  <a-box position="6.87 3.5 -2" width="0.04" height="2.1" depth="3"
+    material="color:#00aaff; opacity:0.45; transparent:true"></a-box>
+
+  <!-- MARKAZIY ISH STOLI -->
+  <a-box position="0 1.15 -1" width="4.8" height="0.18" depth="2.1"
+    material="color:#172c48; metalness:0.65; roughness:0.3"></a-box>
+  <a-box position="0 1.245 -1" width="4.85" height="0.035" depth="2.12" color="#00bfff"></a-box>
+
+  <a-cylinder position="-2 0.55 -1" radius="0.09" height="1.1" color="#263e5d"></a-cylinder>
+  <a-cylinder position="2 0.55 -1" radius="0.09" height="1.1" color="#263e5d"></a-cylinder>
+  <a-cylinder position="-1.6 0.55 -1.7" radius="0.07" height="1.1" color="#263e5d"></a-cylinder>
+  <a-cylinder position="1.6 0.55 -1.7" radius="0.07" height="1.1" color="#263e5d"></a-cylinder>
+
+  <!-- SYSTEM CASE -->
+  <a-box id="system-case" class="info-target"
+    position="-1.35 1.85 -1" width="0.8" height="1.15" depth="0.8"
+    material="color:#17263c; metalness:0.7; roughness:0.25"></a-box>
+  <a-box position="-1.35 1.85 -0.585" width="0.62" height="0.95" depth="0.025" color="#233b58"></a-box>
+
+  <!-- KORPUS RGB CHIROQLARI -->
+  <a-box position="-1.35 2.12 -0.56" width="0.35" height="0.025" depth="0.015" color="#00d9ff"></a-box>
+  <a-box position="-1.35 2.04 -0.56" width="0.35" height="0.025" depth="0.015" color="#a000ff"></a-box>
+  <a-box position="-1.35 1.96 -0.56" width="0.35" height="0.025" depth="0.015" color="#00ff99"></a-box>
+
+  <!-- O'CHIRISH TUGMASI -->
+  <a-cylinder id="shutdown-button" class="step-target"
+    position="-1.35 1.55 -0.57" rotation="90 0 0"
+    radius="0.085" height="0.045" color="#ff244f"
+    material="emissive:#ff002a; emissiveIntensity:0.5"></a-cylinder>
+  <a-text value="POWER" position="-1.35 1.43 -0.62"
+    align="center" color="#ffffff" width="1.5"></a-text>
+
+  <!-- MONITOR STENDI -->
+  <a-cylinder position="0 1.38 -1.15" radius="0.07" height="0.22" color="#263b50"></a-cylinder>
+  <a-box position="0 1.29 -1.15" width="0.45" height="0.05" depth="0.3" color="#263b50"></a-box>
+
+  <!-- MONITOR -->
+  <a-box id="monitor" class="step-target info-target"
+    position="0 1.83 -1.2" width="1.2" height="0.82" depth="0.1"
+    color="#101d32" material="metalness:0.6"></a-box>
+  <a-plane id="monitor-screen" position="0 1.83 -1.14"
+    width="1.07" height="0.69" color="#063d67"
+    material="emissive:#008cff; emissiveIntensity:0.5"></a-plane>
+  <a-text id="screen-text" value="VR COMPUTER LAB"
+    position="0 1.85 -1.12" align="center" color="#70f5ff" width="3"></a-text>
+  <a-text value="MAIN DISPLAY" position="0 2.38 -1.2"
+    align="center" color="#00eaff" width="2.5"></a-text>
+
+  <!-- KLAVIATURA -->
+  <a-box id="keyboard" class="step-target info-target"
+    position="0.25 1.3 -0.35" width="1.05" height="0.07" depth="0.38"
+    color="#172b43"></a-box>
+  <a-box position="0.25 1.34 -0.45" width="0.9" height="0.012" depth="0.035" color="#00dfff"></a-box>
+  <a-box position="0.25 1.34 -0.39" width="0.9" height="0.012" depth="0.035" color="#a8dfff"></a-box>
+  <a-box position="0.25 1.34 -0.33" width="0.9" height="0.012" depth="0.035" color="#a8dfff"></a-box>
+  <a-box position="0.25 1.34 -0.27" width="0.9" height="0.012" depth="0.035" color="#00dfff"></a-box>
+  <a-text value="KEYBOARD" position="0.25 1.53 -0.35"
+    align="center" color="#00ffb3" width="2.5"></a-text>
+
+  <!-- MOUSE -->
+  <a-box id="mouse" class="info-target" position="1 1.32 -0.4"
+    width="0.18" height="0.07" depth="0.28" color="#d7e2ee"></a-box>
+  <a-box position="1 1.36 -0.43" width="0.012" height="0.01" depth="0.09" color="#333333"></a-box>
+
+  <!-- HIMOYA DUBULG'ASI -->
+  <a-sphere id="safety-check" class="step-target info-target"
+    position="-2.55 1.48 -1.15" radius="0.24" theta-length="90"
+    color="#ffce21" material="metalness:0.3; roughness:0.3"></a-sphere>
+  <a-box position="-2.55 1.45 -0.99" width="0.48" height="0.045" depth="0.18" color="#e6ad00"></a-box>
+  <a-box position="-2.55 1.31 -1.13" width="0.045" height="0.22" depth="0.045" color="#333333"></a-box>
+  <a-text value="SAFETY HELMET" position="-2.55 1.85 -1.15"
+    align="center" color="#ffdf55" width="3"></a-text>
+
+  <!-- FAN FAULT -->
+  <a-box id="fan-fault" class="step-target info-target"
+    position="3 1.5 -1" width="0.65" height="0.65" depth="0.2"
+    color="#4c203d" material="emissive:#ff0033; emissiveIntensity:0.35"></a-box>
+  <a-cylinder position="3 1.5 -0.87" radius="0.22" height="0.04"
+    rotation="90 0 0" color="#222222"></a-cylinder>
+  <a-text value="FAN FAULT" position="3 2 -1"
+    align="center" color="#ff5477" width="2.5"></a-text>
+
+  <!-- USB FAULT -->
+  <a-box id="usb-fault" class="step-target info-target"
+    position="4.5 1.5 -1" width="0.65" height="0.55" depth="0.2"
+    color="#4c203d" material="emissive:#ff0033; emissiveIntensity:0.35"></a-box>
+  <a-box position="4.5 1.5 -0.87" width="0.22" height="0.1" depth="0.025" color="#111111"></a-box>
+  <a-text value="USB FAULT" position="4.5 2 -1"
+    align="center" color="#ff5477" width="2.5"></a-text>
+
+  <!-- QO'SHIMCHA KOMPYUTER STOLLARI -->
+  <a-box position="-4.5 1.1 -4" width="1.7" height="0.15" depth="1" color="#243c5c"></a-box>
+  <a-box position="-4.5 1.8 -4" width="0.8" height="1.1" depth="0.7" color="#172b43"></a-box>
+  <a-plane position="-4.5 1.8 -3.63" width="0.65" height="0.85" color="#006b9d"
+    material="emissive:#0077ff; emissiveIntensity:0.4"></a-plane>
+  <a-box position="4.5 1.1 -4" width="1.7" height="0.15" depth="1" color="#243c5c"></a-box>
+  <a-box position="4.5 1.8 -4" width="0.8" height="1.1" depth="0.7" color="#172b43"></a-box>
+  <a-plane position="4.5 1.8 -3.63" width="0.65" height="0.85" color="#006b9d"
+    material="emissive:#8b00ff; emissiveIntensity:0.4"></a-plane>
+
+  <!-- SERVER RACK -->
+  <a-box position="-5.7 1.5 -5.5" width="1.2" height="2.8" depth="0.6" color="#101a2d"></a-box>
+  <a-box position="-5.7 1.5 -5.17" width="0.95" height="2.45" depth="0.03" color="#1d3552"></a-box>
+  <a-text value="SERVER RACK" position="-5.7 2.95 -5.12" align="center" color="#00eaff" width="3"></a-text>
+  <a-box position="-5.7 2.5 -5.12" width="0.65" height="0.035" depth="0.025" color="#00eaff"></a-box>
+  <a-box position="-5.7 2.1 -5.12" width="0.65" height="0.035" depth="0.025" color="#00ff99"></a-box>
+  <a-box position="-5.7 1.7 -5.12" width="0.65" height="0.035" depth="0.025" color="#a000ff"></a-box>
+  <a-box position="-5.7 1.3 -5.12" width="0.65" height="0.035" depth="0.025" color="#00eaff"></a-box>
+
+  <!-- KRESLO -->
+  <a-box position="0 0.75 1" width="0.9" height="0.12" depth="0.8" color="#172d4c"></a-box>
+  <a-box position="0 1.25 1.35" width="0.9" height="0.9" depth="0.12" color="#172d4c"></a-box>
+  <a-cylinder position="0 0.35 1" radius="0.08" height="0.7" color="#00aaff"></a-cylinder>
+  <a-cylinder position="-0.3 0.35 1" radius="0.045" height="0.7" color="#1c2b3b"></a-cylinder>
+  <a-cylinder position="0.3 0.35 1" radius="0.045" height="0.7" color="#1c2b3b"></a-cylinder>
+
+  <!-- SHIFT PANELI -->
+  <a-box position="0 5.9 0" width="13.5" height="0.08" depth="13.5" color="#101a30"></a-box>
+  <a-box position="0 5.82 -2" width="8" height="0.035" depth="0.08" color="#00bfff"></a-box>
+  <a-box position="0 5.82 2" width="8" height="0.035" depth="0.08" color="#a000ff"></a-box>
+
+  <!-- SHIFT CHIROQLARI -->
+  <a-cylinder position="0 5.7 -2" radius="0.35" height="0.08" color="#dcecff"></a-cylinder>
+  <a-sphere position="0 5.55 -2" radius="0.18" color="#ffffff" material="emissive:#d9f4ff; emissiveIntensity:0.8"></a-sphere>
+  <a-cylinder position="-3 5.7 -2" radius="0.35" height="0.08" color="#dcecff"></a-cylinder>
+  <a-sphere position="-3 5.55 -2" radius="0.18" color="#ffffff" material="emissive:#d9f4ff; emissiveIntensity:0.8"></a-sphere>
+  <a-cylinder position="3 5.7 -2" radius="0.35" height="0.08" color="#dcecff"></a-cylinder>
+  <a-sphere position="3 5.55 -2" radius="0.18" color="#ffffff" material="emissive:#d9f4ff; emissiveIntensity:0.8"></a-sphere>
+
+  <!-- KAMERA -->
+  <a-entity position="0 1.6 5">
+    <a-camera wasd-controls look-controls></a-camera>
+  </a-entity>
+
+  <!-- SICHQONCHA KURSORI -->
+  <a-entity
+    cursor="rayOrigin: mouse"
+    raycaster="objects: .step-target, .info-target; far:30; interval:0; showLine:false"
+  ></a-entity>
+</a-scene>
+
+
+    <div class="scene-help">
+      🖱️ Obyektlarni sichqoncha bilan bosing.
+      W, A, S, D tugmalari orqali xonada harakatlaning.
+      O‘quv rejimida topshiriqlarni ketma-ket bajaring.
+      Erkin o‘rganish rejimida jihozlar haqida ma’lumot oling.
+    </div>
+
+  </section>
+</main>
+
+<!-- TEST PANELI -->
+<section id="quizPanel" style="display:none">
+  <h2>🧠 Bilimni tekshirish testi</h2>
+  <p id="quizProgress">Savol 1/5</p>
+  <h3 id="quizQuestion"></h3>
+  <div id="quizAnswers"></div>
+  <p id="quizFeedback"></p>
+  <button id="quizNext" type="button" disabled>Keyingi savol</button>
+  <p id="quizResult"></p>
+</section>
+
+<!-- REYTING -->
+<section id="leaderboardBox" style="display:none"></section>
+
+<div id="toast"></div>
+
+<footer class="footer">
+  VR COMPUTER LAB 4.0 · VIRTUAL REALITY TRAINING SIMULATOR
+</footer>
+
+</body>
+</html>
